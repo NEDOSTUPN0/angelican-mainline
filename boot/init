@@ -44,6 +44,8 @@ ifconfig usb0 172.16.42.1 netmask 255.255.255.0 up && log "usb0 up"
 if [ "$(cat /mode)" = pmos ]; then
 	sh /setup-overlay.sh > /dev/kmsg 2>&1 && {
 		log "switching root"
+		# Core power-down in idle; gated off until the SSPM side is up
+		echo 1 > /sys/module/mt6765_mcdi/parameters/enable
 		umount /config /dev/pts /sys /proc
 		mount --move /dev /sysroot/dev
 		exec switch_root /sysroot /sbin/init

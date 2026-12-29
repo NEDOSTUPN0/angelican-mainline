@@ -15,7 +15,7 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | Feature | Status | Notes |
 |---|---|---|
 | Boot from stock LK | works | from the `recovery` partition, `boot` stays untouched |
-| 8x Cortex-A53, cpufreq | works | 2.3 + 1.8 GHz, vendor voltages, no cpuidle |
+| 8x Cortex-A53, cpufreq | works | 2.3 + 1.8 GHz, vendor voltages, core power-down in idle (98 mA from the battery with the screen off, 289 mA on) |
 | RAM | works | 2.6 of 3 GB usable, the rest is reserved by LK (TEE, modem, SCP); checked with memtest |
 | zram swap | works | |
 | Display | works | mediatek-drm, HX83102D panel (BOE/Xinli), 61 Hz, blank/unblank, DCS backlight |
@@ -32,7 +32,7 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | GPU (PowerVR GE8320) | works | open `drm/imagination` at 450 MHz + a Mesa with GE8320 support: Vulkan 1.3, OpenGL ES 3.1 through Zink, Wayland on screen; glmark2 131 at 720x1600 |
 | Audio | partial | speaker and main microphone work; earpiece quiet, headphones untested |
 | Battery gauge | works | voltage, current, temperature and a measured OCV table; agrees with the vendor kernel |
-| Charging | partial | runs with the limits LK programs (480 mA), no driver yet |
+| Charging | works | BQ25601 clone at 0x6b, supervised by the driver: 500 mA in, 480 mA charge, stops at 4.208 V (about 90 %); no fast charging, replugging untested |
 | Desktop | works | Hyprland + Quickshell from the installed system, GPU accelerated |
 | Sensors, camera, modem | not yet | |
 
