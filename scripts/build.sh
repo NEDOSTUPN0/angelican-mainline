@@ -19,7 +19,7 @@ mountpoint -q "$NATIVE/mnt/mainline" || sudo mount --bind "$OUT" "$NATIVE/mnt/ma
 mkdir -p "$ROOT/firmware" "$OUT/firmware"
 cp -r "$ROOT"/firmware/* "$OUT/firmware/" 2>/dev/null || true
 trap 'sudo umount "$NATIVE/mnt/linux" "$NATIVE/mnt/mainline"' EXIT
-cp "$ROOT"/boot/{head.S,shim.c,shim.lds,init,setup-overlay.sh,chroot-build.sh} "$OUT/"
+cp "$ROOT"/boot/{head.S,shim.c,shim.lds,init,setup-overlay.sh,bt-public-addr,chroot-build.sh} "$OUT/"
 pmbootstrap chroot -- sh /mnt/mainline/chroot-build.sh "$MODE" > "$OUT/build.log" 2>&1 || {
 	grep -nE 'error:|No rule|undefined (symbol|reference)|FAILED|No such file|Error:' "$OUT/build.log" | cut -c1-300 | head -30
 	echo "BUILD FAILED, end of out/build.log:"; tail -n 8 "$OUT/build.log" | cut -c1-200

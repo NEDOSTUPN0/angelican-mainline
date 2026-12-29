@@ -19,6 +19,11 @@ mkdir -p $S/usr/lib/modules
 cp -r /lib/modules/* $S/usr/lib/modules/
 [ ! -d /lib/firmware/powervr ] || cp -r /lib/firmware/powervr $S/usr/lib/firmware/
 
+[ ! -d /ucm2 ] || cp -r /ucm2/. $S/usr/share/alsa/ucm2/
+
+cp /bt-public-addr $S/usr/sbin/
+chmod 755 $S/usr/sbin/bt-public-addr
+
 # Two DRM devices: the display and the GPU, numbered differently than on 4.19
 if [ -e $S/etc/profile.d/50-angelican-gpu.sh ]; then
 	sed -i 's|/dev/dri/card1|/dev/dri/by-path/platform-mediatek-drm.1.auto-card|' $S/etc/profile.d/50-angelican-gpu.sh
@@ -26,8 +31,8 @@ fi
 
 cat > $S/etc/init.d/mtk-connectivity <<'EOF'
 #!/sbin/openrc-run
-description="MT6765 CONSYS (Wi-Fi) for the mainline kernel"
-depend() { need localmount; before networkmanager wpa_supplicant; }
+description="MT6765 CONSYS (Wi-Fi, Bluetooth) for the mainline kernel"
+depend() { need localmount; before networkmanager wpa_supplicant bluetooth; }
 start() {
 	ebegin "Powering on MT6765 Wi-Fi"
 	modprobe mtk_btif_drv && modprobe wmt_drv
@@ -40,10 +45,16 @@ start() {
 		{ printf 'WR-BUF:NVRAM'; cat /run/nvdata/APCFG/APRDEB/WIFI; } > /run/wifi-nvram
 		dd if=/run/wifi-nvram of=/dev/wmtWifi bs=16k 2>/dev/null || ewarn "Wi-Fi calibration not loaded"
 		rm -f /run/wifi-nvram
+		BDADDR=$(od -An -v -tx1 -N6 /run/nvdata/APCFG/APRDEB/BT_Addr | sed 's/^ *//; s/ /:/g')
 		umount /run/nvdata
 	fi
-	printf 1 > /dev/wmtWifi
-	eend $?
+	printf 1 > /dev/wmtWifi || { eend 1; return 1; }
+	# Bluetooth: without its address the controller stays unconfigured
+	modprobe btmtk_wmt
+	for i in $(seq 10); do [ -e /sys/class/bluetooth/hci0 ] && break; sleep 1; done
+	sleep 1
+	[ -z "$BDADDR" ] || /usr/sbin/bt-public-addr "$BDADDR" || ewarn "Bluetooth address not set"
+	eend 0
 }
 EOF
 chmod 755 $S/etc/init.d/mtk-connectivity

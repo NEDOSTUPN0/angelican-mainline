@@ -1,0 +1,32 @@
+#!/usr/bin/python3 -I
+"""bt-public-addr XX:XX:XX:XX:XX:XX: MGMT Set Public Address on hci0.
+
+bluetoothctl can do this only interactively and with bluetoothd running.
+"""
+import ctypes
+import os
+import socket
+import struct
+import sys
+
+OP_SET_PUBLIC_ADDRESS = 0x0039
+EV_CMD_COMPLETE, EV_CMD_STATUS = 1, 2
+
+addr = bytes.fromhex(sys.argv[1].replace(":", ""))[::-1]
+if len(addr) != 6:
+    sys.exit("bad address")
+s = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_RAW, socket.BTPROTO_HCI)
+# struct sockaddr_hci: family, HCI_DEV_NONE, HCI_CHANNEL_CONTROL
+sa = struct.pack("<HHH", socket.AF_BLUETOOTH, 0xFFFF, 3)
+libc = ctypes.CDLL(None, use_errno=True)
+if libc.bind(s.fileno(), sa, len(sa)):
+    sys.exit("bind: " + os.strerror(ctypes.get_errno()))
+s.settimeout(5)
+os.write(s.fileno(), struct.pack("<HHH", OP_SET_PUBLIC_ADDRESS, 0, 6) + addr)
+while True:
+    ev = s.recv(512)
+    if len(ev) < 9:
+        continue
+    code, _, _, op, status = struct.unpack_from("<HHHHB", ev)
+    if code in (EV_CMD_COMPLETE, EV_CMD_STATUS) and op == OP_SET_PUBLIC_ADDRESS:
+        sys.exit(f"mgmt status {status}" if status else 0)

@@ -26,10 +26,12 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | SD card | not yet | |
 | postmarketOS userspace | works | installed system read-only under a RAM overlay |
 | Wi-Fi | works | 2.4 GHz WPA2, about 4 MB/s down, 3 MB/s up; MAC address and calibration read from the phone's `nvdata` |
-| Bluetooth, GPS | untested | drivers built |
+| Bluetooth | works | scans; address read from `nvdata`; pairing and audio untested |
+| GPS | untested | driver built |
 | Touch | works | HX83102D over SPI, 10 slots; firmware file from the phone needed |
 | GPU (PowerVR GE8320) | works | open `drm/imagination` at 450 MHz + a Mesa with GE8320 support: Vulkan 1.3, OpenGL ES 3.1 through Zink, Wayland on screen; glmark2 131 at 720x1600 |
-| Audio, battery, sensors, camera, modem | not yet | |
+| Audio | partial | speaker and main microphone work; earpiece quiet, headphones untested |
+| Battery, sensors, camera, modem | not yet | |
 
 ## How it boots
 
