@@ -28,7 +28,7 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | Wi-Fi | works | 2.4 GHz WPA2, about 4 MB/s down, 3 MB/s up; MAC address and calibration read from the phone's `nvdata` |
 | Bluetooth, GPS | untested | drivers built |
 | Touch | works | HX83102D over SPI, 10 slots; firmware file from the phone needed |
-| GPU (PowerVR GE8320) | not yet | |
+| GPU (PowerVR GE8320) | works | open `drm/imagination` at 450 MHz + a Mesa with GE8320 support: Vulkan 1.3, OpenGL ES 3.1 through Zink, Wayland on screen; glmark2 131 at 720x1600 |
 | Audio, battery, sensors, camera, modem | not yet | |
 
 ## How it boots
@@ -63,6 +63,10 @@ Restore: `fastboot flash recovery out/recovery-stock.img`.
 No proprietary firmware is stored here; it has to come from your own phone. Put
 `Himax_firmware.bin` (from `/vendor/firmware`) into `firmware/` for touch; Wi-Fi firmware
 is read from the installed system.
+
+GPU firmware is public: put `rogue_22.87.104.18_v1.fw` from the `powervr` branch of
+[imagination/linux-firmware](https://gitlab.freedesktop.org/imagination/linux-firmware) into
+`firmware/powervr/`. Mesa needs the GE8320 device info, which upstream does not have yet.
 
 ## Credits
 

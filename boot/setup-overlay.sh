@@ -17,6 +17,12 @@ echo "overlay / overlay rw 0 0" > $S/etc/fstab
 for s in $OFF; do rm -f $S/etc/runlevels/*/$s; done
 mkdir -p $S/usr/lib/modules
 cp -r /lib/modules/* $S/usr/lib/modules/
+[ ! -d /lib/firmware/powervr ] || cp -r /lib/firmware/powervr $S/usr/lib/firmware/
+
+# Two DRM devices: the display and the GPU, numbered differently than on 4.19
+if [ -e $S/etc/profile.d/50-angelican-gpu.sh ]; then
+	sed -i 's|/dev/dri/card1|/dev/dri/by-path/platform-mediatek-drm.1.auto-card|' $S/etc/profile.d/50-angelican-gpu.sh
+fi
 
 cat > $S/etc/init.d/mtk-connectivity <<'EOF'
 #!/sbin/openrc-run
