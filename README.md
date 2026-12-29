@@ -20,8 +20,9 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | Display | partial | simpledrm on the framebuffer LK set up, no panel driver |
 | USB gadget | works | serial console (ACM), Ethernet (ECM) enumerates |
 | PMIC MT6357 | partial | regulators probe; keys and RTC untested |
-| eMMC, SD | not yet | |
-| cpufreq, thermal | not yet | |
+| eMMC | partial | HS200, 171 MB/s, forced read-only for now |
+| Thermal sensors | works | calibrated from LK's eFuse copy |
+| cpufreq, SD | not yet | |
 | Wi-Fi, Bluetooth, GPS | not yet | |
 | Touch (Himax) | not yet | |
 | GPU (PowerVR GE8320) | not yet | |
@@ -30,8 +31,8 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 ## How it boots
 
 LK decompresses the `recovery` image and passes its own downstream device tree,
-which a mainline kernel cannot use. `boot/shim.S` drops it and enters the
-embedded kernel with our DTB. The current initramfs (`boot/init`) lives in RAM
+which a mainline kernel cannot use. `boot/shim.c` copies the eFuse words out of it
+and enters the embedded kernel with our DTB. The current initramfs (`boot/init`) lives in RAM
 only, mounts nothing, opens a shell on USB serial and on the screen, and reboots
 to the installed system after 10 minutes unless `/tmp/stay` exists.
 

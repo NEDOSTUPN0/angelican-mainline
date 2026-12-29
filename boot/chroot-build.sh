@@ -14,6 +14,7 @@ if ! cmp -s arch/arm64/configs/angelican_defconfig $O/.angelican_defconfig; then
 fi
 $M -k Image $DTB
 cp $O/arch/arm64/boot/Image $O/.config $W/
+set -x	# silent checks below must be visible in build.log
 
 if [ ! -e $W/busybox ]; then
 	rm -rf /tmp/bb && mkdir /tmp/bb && cd /tmp/bb
@@ -27,6 +28,9 @@ install -m755 $W/init init
 mknod dev/console c 5 1; mknod dev/null c 1 3
 find . | cpio -o -H newc 2>/dev/null | gzip -9n > $W/initramfs.gz
 
+# 200 eFuse words plus their count, filled in by the shim
+fdt_devinfo() { fdtput -t x angelican.dtb /chosen atag,devinfo $(yes 0 | head -n 201); }
+
 # Payload layout: shim, DTB, initramfs, kernel (2 MB aligned, entered in place).
 cd $W
 BASE=$((0x40080000)); FDT=$((0x40090000)); IRD=$((0x400c0000)); KERNEL=$((0x40400000))
@@ -35,10 +39,15 @@ IE=$((IRD + $(stat -c %s initramfs.gz)))
 cp $O/arch/arm64/boot/dts/$DTB angelican.dtb
 fdtput -t u angelican.dtb /chosen linux,initrd-start $IRD
 fdtput -t u angelican.dtb /chosen linux,initrd-end $IE
+fdt_devinfo
 [ $(stat -c %s angelican.dtb) -lt $((IRD - FDT)) ]
 SIZE=$((KERNEL - BASE + $(stat -c %s Image)))
-clang --target=aarch64-linux-gnu -c -DDTB_ADDR=$FDT -DKERNEL_ADDR=$KERNEL -DIMAGE_SIZE=$SIZE shim.S -o /tmp/shim.o
-llvm-objcopy -O binary -j .text /tmp/shim.o /tmp/shim.bin
+CC="clang --target=aarch64-linux-gnu -Os -ffreestanding -fno-stack-protector -fno-pic -mstrict-align -mgeneral-regs-only -Wall -Werror"
+$CC -c -DDTB_ADDR=$FDT -DKERNEL_ADDR=$KERNEL -DIMAGE_SIZE=$SIZE -DSTACK_TOP=$((BASE + 0xc000)) head.S -o /tmp/head.o
+$CC -c shim.c -o /tmp/shimc.o
+ld.lld --defsym=BASE=$BASE -T shim.lds -e _start /tmp/head.o /tmp/shimc.o -o /tmp/shim.elf
+llvm-objcopy -O binary /tmp/shim.elf /tmp/shim.bin
+[ $(stat -c %s /tmp/shim.bin) -lt 32768 ]
 rm -f payload
 put() { dd if=$1 of=payload bs=64k seek=$((($2 - BASE) / 65536)) conv=notrunc status=none; }
 put /tmp/shim.bin $BASE; put angelican.dtb $FDT; put initramfs.gz $IRD; put Image $KERNEL
