@@ -17,7 +17,7 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | Boot from stock LK | works | from the `recovery` partition, `boot` stays untouched |
 | 8x Cortex-A53, cpufreq | works | 2.3 + 1.8 GHz, vendor voltages, no cpuidle |
 | RAM | partial | 2.1 of 3 GB, only the surely free banks are listed |
-| Display | partial | simpledrm on the framebuffer LK set up, no panel driver |
+| Display | works | mediatek-drm, HX83102D panel (BOE/Xinli), 61 Hz, blank/unblank, DCS backlight |
 | USB gadget | works | serial console (ACM), Ethernet (ECM) enumerates |
 | PMIC MT6357 | partial | regulators probe; keys and RTC untested |
 | eMMC | partial | HS200, 171 MB/s, forced read-only for now |
@@ -26,7 +26,7 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | postmarketOS userspace | works | installed system read-only under a RAM overlay |
 | Wi-Fi | works | 2.4 GHz WPA2, about 4 MB/s down, 1 MB/s up; placeholder MAC, NVRAM calibration not loaded |
 | Bluetooth, GPS | untested | drivers built |
-| Touch (Himax) | not yet | |
+| Touch | works | HX83102D over SPI, 10 slots; firmware file from the phone needed |
 | GPU (PowerVR GE8320) | not yet | |
 | Audio, battery, sensors, camera, modem | not yet | |
 
@@ -59,7 +59,9 @@ sudo python3 -I scripts/acm.py 'dmesg | tail'
 
 Restore: `fastboot flash recovery out/recovery-stock.img`.
 
-No proprietary firmware is stored here; it has to come from your own phone.
+No proprietary firmware is stored here; it has to come from your own phone. Put
+`Himax_firmware.bin` (from `/vendor/firmware`) into `firmware/` for touch; Wi-Fi firmware
+is read from the installed system.
 
 ## Credits
 

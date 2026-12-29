@@ -28,6 +28,9 @@ install -m755 $W/busybox bin/busybox
 install -m755 $W/init init
 echo "$1" > mode
 cp $W/setup-overlay.sh .
+# Firmware needed before the root is mounted (touch), from the user's own phone
+mkdir -p lib/firmware
+cp $W/firmware/* lib/firmware/ 2>/dev/null || echo "no firmware/ files, touch will not work"
 R=$(cat $O/include/config/kernel.release)
 MD=lib/modules/$R
 mkdir -p $MD/kernel

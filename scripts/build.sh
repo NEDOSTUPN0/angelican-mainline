@@ -16,6 +16,8 @@ rm -f "$OUT/recovery-mainline.img"	# never leave a stale image for try.sh
 sudo mkdir -p "$NATIVE/mnt/linux" "$NATIVE/mnt/mainline"
 mountpoint -q "$NATIVE/mnt/linux" || sudo mount --bind "$ROOT/linux" "$NATIVE/mnt/linux"
 mountpoint -q "$NATIVE/mnt/mainline" || sudo mount --bind "$OUT" "$NATIVE/mnt/mainline"
+mkdir -p "$ROOT/firmware" "$OUT/firmware"
+cp "$ROOT"/firmware/* "$OUT/firmware/" 2>/dev/null || true
 trap 'sudo umount "$NATIVE/mnt/linux" "$NATIVE/mnt/mainline"' EXIT
 cp "$ROOT"/boot/{head.S,shim.c,shim.lds,init,setup-overlay.sh,chroot-build.sh} "$OUT/"
 pmbootstrap chroot -- sh /mnt/mainline/chroot-build.sh "$MODE" > "$OUT/build.log" 2>&1 || {
