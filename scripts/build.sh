@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Build out/recovery-mainline.img, a boot image for the *recovery* partition.
+# Builds inside the pmbootstrap native chroot (clang/lld) from the tree in linux/.
+# Needs out/recovery-stock.img (dump of the phone's recovery partition): its
+# header, DTB and DTBO are reused because LK parses them before jumping.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+NATIVE="${PMB_WORK:-$HOME/.local/var/pmbootstrap}/chroot_native"
+OUT="$ROOT/out"
+mkdir -p "$OUT"
+[[ -d "$NATIVE/home/pmos" ]] || pmbootstrap chroot -- true >/dev/null 2>&1
+sudo mkdir -p "$NATIVE/mnt/linux" "$NATIVE/mnt/mainline"
+mountpoint -q "$NATIVE/mnt/linux" || sudo mount --bind "$ROOT/linux" "$NATIVE/mnt/linux"
+mountpoint -q "$NATIVE/mnt/mainline" || sudo mount --bind "$OUT" "$NATIVE/mnt/mainline"
+trap 'sudo umount "$NATIVE/mnt/linux" "$NATIVE/mnt/mainline"' EXIT
+cp "$ROOT"/boot/{shim.S,init,chroot-build.sh} "$OUT/"
+pmbootstrap chroot -- sh /mnt/mainline/chroot-build.sh > "$OUT/build.log" 2>&1 || {
+	grep -nE 'error:|No rule|undefined|FAILED|No such file|Error:' "$OUT/build.log" | cut -c1-300 | head -30
+	exit 1
+}
+python3 -I "$ROOT/boot/pack.py" "$OUT/payload.gz" "$OUT/recovery-stock.img" "$OUT/recovery-mainline.img"
+ls -l "$OUT"/{Image,payload.gz,initramfs.gz,angelican.dtb,recovery-mainline.img}

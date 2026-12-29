@@ -1,0 +1,49 @@
+#!/bin/busybox sh
+# RAM-only bring-up init: no block device is ever mounted.
+B=/bin/busybox
+$B mkdir -p /proc /sys /dev /run /tmp /etc /sbin /usr/bin /usr/sbin
+$B --install -s
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/ TERM=linux
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mountpoint -q /dev || mount -t devtmpfs dev /dev
+mkdir -p /dev/pts /config
+mount -t devpts devpts /dev/pts
+mount -t configfs none /config
+log() { echo "init: $*" > /dev/kmsg; }
+log "mainline bring-up initramfs, $(uname -r)"
+
+# Safety net: always go back to the installed system unless told to stay.
+TIMEOUT=600
+(sleep $TIMEOUT; [ -e /tmp/stay ] || { log "timeout, rebooting"; sleep 1; reboot -f; }) &
+
+for r in /sys/class/usb_role/*/role; do
+	[ -e "$r" ] && echo device > "$r" && log "$r: $(cat "$r")"
+done
+
+G=/config/usb_gadget/g1
+mkdir $G && cd $G
+echo 0x18d1 > idVendor; echo 0xd001 > idProduct
+mkdir -p strings/0x409 configs/c.1/strings/0x409
+echo mainline > strings/0x409/serialnumber
+echo postmarketOS > strings/0x409/manufacturer
+echo "angelican mainline" > strings/0x409/product
+echo "ecm+acm" > configs/c.1/strings/0x409/configuration
+mkdir functions/ecm.usb0 functions/acm.0
+ln -s functions/ecm.usb0 configs/c.1/
+ln -s functions/acm.0 configs/c.1/
+for i in 1 2 3 4 5 6 7 8 9 10; do
+	UDC=$(ls /sys/class/udc | head -n1)
+	[ -n "$UDC" ] && break
+	sleep 1
+done
+log "udc: ${UDC:-none}"
+[ -n "$UDC" ] && echo "$UDC" > UDC
+cd /
+ifconfig lo 127.0.0.1 up
+ifconfig usb0 172.16.41.1 netmask 255.255.255.0 up && log "usb0 up"
+
+(while :; do setsid sh -c 'exec sh -l </dev/ttyGS0 >/dev/ttyGS0 2>&1'; sleep 1; done) &
+(while :; do nc -l -p 2323 -e /bin/sh; done) >/dev/null 2>&1 &
+log "ready"
+while :; do setsid sh -c 'exec sh -l </dev/tty1 >/dev/tty1 2>&1'; sleep 1; done
