@@ -16,7 +16,8 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 |---|---|---|
 | Boot from stock LK | works | from the `recovery` partition, `boot` stays untouched |
 | 8x Cortex-A53, cpufreq | works | 2.3 + 1.8 GHz, vendor voltages, no cpuidle |
-| RAM | partial | 2.1 of 3 GB, only the surely free banks are listed |
+| RAM | works | 2.6 of 3 GB usable, the rest is reserved by LK (TEE, modem, SCP); checked with memtest |
+| zram swap | works | |
 | Display | works | mediatek-drm, HX83102D panel (BOE/Xinli), 61 Hz, blank/unblank, DCS backlight |
 | USB gadget | works | serial console (ACM), Ethernet (ECM) enumerates |
 | PMIC MT6357 | partial | regulators probe; keys and RTC untested |
@@ -24,7 +25,7 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | Thermal sensors | works | calibrated from LK's eFuse copy |
 | SD card | not yet | |
 | postmarketOS userspace | works | installed system read-only under a RAM overlay |
-| Wi-Fi | works | 2.4 GHz WPA2, about 4 MB/s down, 1 MB/s up; placeholder MAC, NVRAM calibration not loaded |
+| Wi-Fi | works | 2.4 GHz WPA2, about 4 MB/s down, 3 MB/s up; MAC address and calibration read from the phone's `nvdata` |
 | Bluetooth, GPS | untested | drivers built |
 | Touch | works | HX83102D over SPI, 10 slots; firmware file from the phone needed |
 | GPU (PowerVR GE8320) | not yet | |

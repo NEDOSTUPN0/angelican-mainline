@@ -34,7 +34,8 @@ cp $W/firmware/* lib/firmware/ 2>/dev/null || echo "no firmware/ files, touch wi
 R=$(cat $O/include/config/kernel.release)
 MD=lib/modules/$R
 mkdir -p $MD/kernel
-find $O/drivers/staging/mtk-connectivity -name '*.ko' -exec cp {} $MD/kernel/ \;
+# Only modules of this build: stale .ko files stay in $O when an option changes
+sed 's/\.o$/.ko/' $O/modules.order | while read -r m; do cp $O/$m $MD/kernel/; done
 [ $(ls $MD/kernel | wc -l) -ge 6 ]
 llvm-strip --strip-debug $MD/kernel/*.ko
 cp $O/modules.builtin $O/modules.builtin.modinfo $MD/

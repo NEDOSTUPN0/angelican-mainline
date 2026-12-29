@@ -28,6 +28,14 @@ start() {
 	for i in $(seq 15); do [ -e /dev/stpwmt ] && break; sleep 1; done
 	modprobe wmt_chrdev_wifi && modprobe wlan_drv_gen4m
 	for i in $(seq 10); do [ -e /dev/wmtWifi ] && break; sleep 1; done
+	# This phone's own RF calibration and MAC address, one write() as on Android
+	mkdir -p /run/nvdata
+	if mount -t ext4 -o ro,noload /dev/mmcblk0p12 /run/nvdata; then
+		{ printf 'WR-BUF:NVRAM'; cat /run/nvdata/APCFG/APRDEB/WIFI; } > /run/wifi-nvram
+		dd if=/run/wifi-nvram of=/dev/wmtWifi bs=16k 2>/dev/null || ewarn "Wi-Fi calibration not loaded"
+		rm -f /run/wifi-nvram
+		umount /run/nvdata
+	fi
 	printf 1 > /dev/wmtWifi
 	eend $?
 }
