@@ -1,7 +1,7 @@
 # Runs inside the pmbootstrap native chroot, see scripts/build.sh.
 set -e
 command -v ld.lld >/dev/null && command -v fdtput >/dev/null || apk add -q clang lld llvm make bison flex \
-	openssl-dev elfutils-dev bc perl linux-headers build-base python3 dtc bash findutils diffutils cpio
+	openssl-dev elfutils-dev bc perl linux-headers build-base python3 dtc kmod bash findutils diffutils cpio
 O=/home/pmos/build-mainline
 W=/mnt/mainline
 DTB=mediatek/mt6765-xiaomi-angelican.dtb
@@ -12,7 +12,8 @@ if ! cmp -s arch/arm64/configs/angelican_defconfig $O/.angelican_defconfig; then
 	$M angelican_defconfig
 	cp arch/arm64/configs/angelican_defconfig $O/.angelican_defconfig
 fi
-$M -k Image $DTB
+$M -k Image $DTB modules
+grep -c "" $O/modules.order
 cp $O/arch/arm64/boot/Image $O/.config $W/
 set -x	# silent checks below must be visible in build.log
 
@@ -25,6 +26,18 @@ fi
 rm -rf /tmp/ird && mkdir -p /tmp/ird/bin /tmp/ird/dev && cd /tmp/ird
 install -m755 $W/busybox bin/busybox
 install -m755 $W/init init
+echo "$1" > mode
+cp $W/setup-overlay.sh .
+R=$(cat $O/include/config/kernel.release)
+MD=lib/modules/$R
+mkdir -p $MD/kernel
+find $O/drivers/staging/mtk-connectivity -name '*.ko' -exec cp {} $MD/kernel/ \;
+[ $(ls $MD/kernel | wc -l) -ge 6 ]
+llvm-strip --strip-debug $MD/kernel/*.ko
+cp $O/modules.builtin $O/modules.builtin.modinfo $MD/
+(cd $MD && ls kernel/*.ko > modules.order)
+command -v depmod >/dev/null || apk add -q kmod
+depmod -b . $R
 mknod dev/console c 5 1; mknod dev/null c 1 3
 find . | cpio -o -H newc 2>/dev/null | gzip -9n > $W/initramfs.gz
 
@@ -33,7 +46,7 @@ fdt_devinfo() { fdtput -t x angelican.dtb /chosen atag,devinfo $(yes 0 | head -n
 
 # Payload layout: shim, DTB, initramfs, kernel (2 MB aligned, entered in place).
 cd $W
-BASE=$((0x40080000)); FDT=$((0x40090000)); IRD=$((0x400c0000)); KERNEL=$((0x40400000))
+BASE=$((0x40080000)); FDT=$((0x40090000)); IRD=$((0x400c0000)); KERNEL=$((0x40800000))
 IE=$((IRD + $(stat -c %s initramfs.gz)))
 [ $IE -lt $KERNEL ]
 cp $O/arch/arm64/boot/dts/$DTB angelican.dtb

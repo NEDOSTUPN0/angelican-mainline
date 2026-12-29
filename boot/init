@@ -1,5 +1,7 @@
 #!/bin/busybox sh
-# RAM-only bring-up init: no block device is ever mounted.
+# Mainline initramfs. Mode "bringup": shell only. Mode "pmos": the installed
+# postmarketOS as a read-only lower layer under a tmpfs overlay, so nothing the
+# test system does reaches the eMMC.
 B=/bin/busybox
 $B mkdir -p /proc /sys /dev /run /tmp /etc /sbin /usr/bin /usr/sbin
 $B --install -s
@@ -12,10 +14,6 @@ mount -t devpts devpts /dev/pts
 mount -t configfs none /config
 log() { echo "init: $*" > /dev/kmsg; }
 log "mainline bring-up initramfs, $(uname -r)"
-
-# Safety net: always go back to the installed system unless told to stay.
-TIMEOUT=600
-(sleep $TIMEOUT; [ -e /tmp/stay ] || { log "timeout, rebooting"; sleep 1; reboot -f; }) &
 
 for r in /sys/class/usb_role/*/role; do
 	[ -e "$r" ] && echo device > "$r" && log "$r: $(cat "$r")"
@@ -41,7 +39,21 @@ log "udc: ${UDC:-none}"
 [ -n "$UDC" ] && echo "$UDC" > UDC
 cd /
 ifconfig lo 127.0.0.1 up
-ifconfig usb0 172.16.41.1 netmask 255.255.255.0 up && log "usb0 up"
+ifconfig usb0 172.16.42.1 netmask 255.255.255.0 up && log "usb0 up"
+
+if [ "$(cat /mode)" = pmos ]; then
+	sh /setup-overlay.sh > /dev/kmsg 2>&1 && {
+		log "switching root"
+		umount /config /dev/pts /sys /proc
+		mount --move /dev /sysroot/dev
+		exec switch_root /sysroot /sbin/init
+	}
+	log "overlay setup failed, falling back to the shell"
+fi
+
+# Safety net: always go back to the installed system unless told to stay.
+TIMEOUT=600
+(sleep $TIMEOUT; [ -e /tmp/stay ] || { log "timeout, rebooting"; sleep 1; reboot -f; }) &
 
 (while :; do setsid sh -c 'exec sh -l </dev/ttyGS0 >/dev/ttyGS0 2>&1'; sleep 1; done) &
 (while :; do nc -l -p 2323 -e /bin/sh; done) >/dev/null 2>&1 &

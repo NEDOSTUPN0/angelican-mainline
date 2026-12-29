@@ -6,7 +6,7 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 
 > [!WARNING]
 > **This project is heavily vibe-coded.** Most of the code and documentation is
-> written by an AI (Claude) and tested on exactly one phone. Read it before you
+> written by AIs (Claude and GPT-6.3 Astra) and tested on exactly one phone. Read it before you
 > run it. Flashing can brick your device or destroy your data; back up every
 > partition first. No warranty.
 
@@ -15,15 +15,17 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | Feature | Status | Notes |
 |---|---|---|
 | Boot from stock LK | works | from the `recovery` partition, `boot` stays untouched |
-| 8x Cortex-A53 | works | fixed LK frequency, no cpufreq yet |
+| 8x Cortex-A53, cpufreq | works | 2.3 + 1.8 GHz, vendor voltages, no cpuidle |
 | RAM | partial | 2.1 of 3 GB, only the surely free banks are listed |
 | Display | partial | simpledrm on the framebuffer LK set up, no panel driver |
 | USB gadget | works | serial console (ACM), Ethernet (ECM) enumerates |
 | PMIC MT6357 | partial | regulators probe; keys and RTC untested |
 | eMMC | partial | HS200, 171 MB/s, forced read-only for now |
 | Thermal sensors | works | calibrated from LK's eFuse copy |
-| cpufreq, SD | not yet | |
-| Wi-Fi, Bluetooth, GPS | not yet | |
+| SD card | not yet | |
+| postmarketOS userspace | works | installed system read-only under a RAM overlay |
+| Wi-Fi | works | 2.4 GHz WPA2, about 4 MB/s down, 1 MB/s up; placeholder MAC, NVRAM calibration not loaded |
+| Bluetooth, GPS | untested | drivers built |
 | Touch (Himax) | not yet | |
 | GPU (PowerVR GE8320) | not yet | |
 | Audio, battery, sensors, camera, modem | not yet | |
@@ -32,9 +34,12 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 
 LK decompresses the `recovery` image and passes its own downstream device tree,
 which a mainline kernel cannot use. `boot/shim.c` copies the eFuse words out of it
-and enters the embedded kernel with our DTB. The current initramfs (`boot/init`) lives in RAM
-only, mounts nothing, opens a shell on USB serial and on the screen, and reboots
-to the installed system after 10 minutes unless `/tmp/stay` exists.
+and enters the embedded kernel with our DTB. The initramfs
+(`boot/init`) sets up USB Ethernet (172.16.42.1) and a serial console, then either
+opens a shell (`bringup`) or boots the installed postmarketOS (`pmos`, default):
+its partition is mounted read-only under a tmpfs overlay and the MMC driver
+refuses writes, so nothing survives a reboot. The phone returns to the installed
+kernel after 10 minutes unless `/run/stay` exists. Hold Power for 8 s to reset.
 
 `fastboot boot` does not work: this LK panics with "boot image decapsulate fail".
 
@@ -46,7 +51,7 @@ Needs `pmbootstrap` (its native chroot provides clang/lld), `fastboot`, password
 ```sh
 git clone https://github.com/NEDOSTUPN0/linux-mt6765-angelican linux
 # dump of your own recovery partition (mmcblk0p2) -> out/recovery-stock.img
-scripts/build.sh           # -> out/recovery-mainline.img
+scripts/build.sh           # -> out/recovery-mainline.img (scripts/build.sh bringup: shell only)
 scripts/try.sh             # flash to recovery and boot it
 scripts/try.sh --noflash   # boot it again
 sudo python3 -I scripts/acm.py 'dmesg | tail'

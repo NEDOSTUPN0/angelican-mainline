@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Build out/recovery-mainline.img, a boot image for the *recovery* partition.
+#   scripts/build.sh [pmos|bringup]
+# pmos: boot the installed system read-only under a RAM overlay; bringup: shell only.
 # Builds inside the pmbootstrap native chroot (clang/lld) from the tree in linux/.
 # Needs out/recovery-stock.img (dump of the phone's recovery partition): its
 # header, DTB and DTBO are reused because LK parses them before jumping.
 set -euo pipefail
+MODE="${1:-pmos}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 NATIVE="${PMB_WORK:-$HOME/.local/var/pmbootstrap}/chroot_native"
 OUT="$ROOT/out"
@@ -14,9 +17,9 @@ sudo mkdir -p "$NATIVE/mnt/linux" "$NATIVE/mnt/mainline"
 mountpoint -q "$NATIVE/mnt/linux" || sudo mount --bind "$ROOT/linux" "$NATIVE/mnt/linux"
 mountpoint -q "$NATIVE/mnt/mainline" || sudo mount --bind "$OUT" "$NATIVE/mnt/mainline"
 trap 'sudo umount "$NATIVE/mnt/linux" "$NATIVE/mnt/mainline"' EXIT
-cp "$ROOT"/boot/{head.S,shim.c,shim.lds,init,chroot-build.sh} "$OUT/"
-pmbootstrap chroot -- sh /mnt/mainline/chroot-build.sh > "$OUT/build.log" 2>&1 || {
-	grep -nE 'error:|No rule|undefined|FAILED|No such file|Error:' "$OUT/build.log" | cut -c1-300 | head -30
+cp "$ROOT"/boot/{head.S,shim.c,shim.lds,init,setup-overlay.sh,chroot-build.sh} "$OUT/"
+pmbootstrap chroot -- sh /mnt/mainline/chroot-build.sh "$MODE" > "$OUT/build.log" 2>&1 || {
+	grep -nE 'error:|No rule|undefined (symbol|reference)|FAILED|No such file|Error:' "$OUT/build.log" | cut -c1-300 | head -30
 	echo "BUILD FAILED, end of out/build.log:"; tail -n 8 "$OUT/build.log" | cut -c1-200
 	exit 1
 }
