@@ -20,7 +20,7 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | zram swap | works | |
 | Display | works | mediatek-drm, HX83102D panel (BOE/Xinli), 61 Hz, blank/unblank, DCS backlight |
 | USB gadget | works | serial console (ACM), Ethernet (ECM) enumerates |
-| PMIC MT6357 | partial | regulators probe; keys and RTC untested |
+| PMIC MT6357 | partial | regulators; keys probe but are untested |
 | eMMC | partial | HS200, 171 MB/s, forced read-only for now |
 | Thermal sensors | works | calibrated from LK's eFuse copy |
 | SD card | not yet | |
@@ -31,7 +31,10 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | Touch | works | HX83102D over SPI, 10 slots; firmware file from the phone needed |
 | GPU (PowerVR GE8320) | works | open `drm/imagination` at 450 MHz + a Mesa with GE8320 support: Vulkan 1.3, OpenGL ES 3.1 through Zink, Wayland on screen; glmark2 131 at 720x1600 |
 | Audio | partial | speaker and main microphone work; earpiece quiet, headphones untested |
-| Battery, sensors, camera, modem | not yet | |
+| Battery gauge | works | voltage, current, temperature and a measured OCV table; agrees with the vendor kernel |
+| Charging | partial | runs with the limits LK programs (480 mA), no driver yet |
+| Desktop | works | Hyprland + Quickshell from the installed system, GPU accelerated |
+| Sensors, camera, modem | not yet | |
 
 ## How it boots
 
