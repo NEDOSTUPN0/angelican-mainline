@@ -27,7 +27,7 @@ chmod 755 $S/usr/sbin/bt-public-addr
 # Two DRM devices: the display and the GPU, numbered differently than on 4.19
 if [ -e $S/etc/profile.d/50-angelican-gpu.sh ]; then
 	for f in $S/etc/profile.d/50-angelican-gpu.sh $S/home/*/.config/hypr/hyprland.lua; do
-		[ ! -f $f ] || sed -i 's|/dev/dri/card1|/dev/dri/by-path/platform-mediatek-drm.1.auto-card|' $f
+		[ ! -f $f ] || sed -i 's|/dev/dri/card1|/dev/dri/by-path/platform-mediatek-drm.1.auto-card|; s|720x1600@60|preferred|' $f
 	done
 fi
 
