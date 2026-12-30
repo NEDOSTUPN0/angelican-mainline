@@ -43,6 +43,8 @@ EOF
 chmod 755 $S/etc/init.d/mtk-connectivity
 ln -sf /etc/init.d/mtk-connectivity $S/etc/runlevels/default/
 
+# Enabled the first time only, so that rc-update del lasts
+[ -e $S/etc/init.d/angelican-autosleep ] || ln -sf /etc/init.d/angelican-autosleep $S/etc/runlevels/default/
 install -m755 /autosleep $S/usr/sbin/angelican-autosleep
 cat > $S/etc/init.d/angelican-autosleep <<'EOF'
 #!/sbin/openrc-run
@@ -59,7 +61,6 @@ start() {
 }
 EOF
 chmod 755 $S/etc/init.d/angelican-autosleep
-ln -sf /etc/init.d/angelican-autosleep $S/etc/runlevels/default/
 
 # Tell the eMMC about free blocks once a week, it slows down without. The 4.19
 # kernel cannot do it, it runs the system from a loop device.

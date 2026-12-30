@@ -83,7 +83,7 @@ services made for the vendor kernel are masked at boot. Later builds: `scripts/u
 
 `angelican-autosleep` puts the phone into deep sleep when it runs from the battery, the panel is off, nobody
 is connected over ssh and nothing plays; Wi-Fi is down meanwhile. Set `AUTOSLEEP_DELAY` (seconds) in
-`/etc/conf.d/angelican-autosleep`, or `touch /run/stay-awake`, or `rc-update del angelican-autosleep` (the next build adds it again).
+`/etc/conf.d/angelican-autosleep`, or `touch /run/stay-awake`, or `rc-update del angelican-autosleep`.
 
 ### btrfs root (optional)
 
