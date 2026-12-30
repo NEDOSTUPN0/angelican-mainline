@@ -1,30 +1,22 @@
 # Mount the installed pmOS for real on /sysroot (mode "installed").
 set -e
-USERDATA=mmcblk0p41
 # Services made for the 4.19 vendor kernel. Hidden behind an empty script at boot,
 # the runlevels on disk stay as they are.
 OFF="wmt-pyloader powerlog touchboost splash-watchdog splash-quit
 	mtk-wifi-ip6sync usb-signaller"
 S=/sysroot
-i=0; while [ ! -b /dev/$USERDATA ]; do i=$((i + 1)); [ $i -lt 50 ]; sleep 0.1; done
-[ "$(cat /sys/module/mmcblk/parameters/force_read_only)" = N ]
-. /protect.sh; protect $USERDATA
 mkdir -p $S /mask
-
-# pmOS keeps its own partition table inside userdata. Read it with a loop device, but
-# do not run from one: that costs half of the small reads and caches everything twice.
-losetup -r -P /dev/loop0 /dev/$USERDATA
-i=0; while [ ! -b /dev/loop0p2 ]; do i=$((i + 1)); [ $i -lt 50 ]; sleep 0.1; done
-for n in 1 2; do
-	eval "start$n=$(cat /sys/block/loop0/loop0p$n/start) size$n=$(cat /sys/block/loop0/loop0p$n/size)"
-done
-losetup -d /dev/loop0
-mkdir -p /dev/mapper; [ -c /dev/mapper/control ] || mknod /dev/mapper/control c 10 236
-boot=$(dmlinear pmos-boot /dev/$USERDATA $start1 $size1)
-root=$(dmlinear pmos-root /dev/$USERDATA $start2 $size2)
-i=0; while [ ! -b /dev/dm-$root ]; do i=$((i + 1)); [ $i -lt 50 ]; sleep 0.1; done
-ln -sf /dev/dm-$boot /dev/mapper/pmos-boot; ln -sf /dev/dm-$root /dev/mapper/pmos-root
-mount -t ext4 -o noatime /dev/dm-$root $S
+. /map-root.sh
+# btrfs keeps the system in the subvolume @, the others come from its fstab
+if [ "$(dd if=/dev/dm-$root bs=1 skip=65600 count=8 2>/dev/null)" = _BHRfS_M ]; then
+	mount -t btrfs -o noatime,compress=lzo,nodiscard,subvol=@ /dev/dm-$root $S
+	# btrfs reads 4 MB ahead by default, much more than starting a program needs
+	for r in /sys/class/bdi/btrfs-*/read_ahead_kb; do echo 128 > $r; done
+	# All checksums, 0.4 s in the background. The file extents (tree 0) take 9 s and gain little.
+	btrfs-preload $S 7 &
+else
+	mount -t ext4 -o noatime /dev/dm-$root $S
+fi
 
 # Refresh our files only when this image differs from the one that wrote them
 STAMP=$S/usr/lib/angelican-mainline.stamp

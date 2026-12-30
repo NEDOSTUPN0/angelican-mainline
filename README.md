@@ -85,6 +85,14 @@ services made for the vendor kernel are masked at boot. Later builds: `scripts/u
 is connected over ssh and nothing plays; Wi-Fi is down meanwhile. Set `AUTOSLEEP_DELAY` (seconds) in
 `/etc/conf.d/angelican-autosleep`, or `touch /run/stay-awake`, or `rc-update del angelican-autosleep` (the next build adds it again).
 
+### btrfs root (optional)
+
+The kernel and the initramfs also start a btrfs root (LZO, subvolume `@`), which has checksums for all files and snapshots;
+`btrfs scrub` runs weekly. Compared with ext4, cold program launches take about 0.1 s longer and database writes are about half as fast.
+The 4.19 kernel cannot read it. `scripts/build.sh rescue && cp out/recovery-mainline.img out/rescue.img` makes a system that runs from RAM with
+file system tools and ssh; `scripts/rescue.sh` uses it to back up the root to the PC, compare every file, format, restore and compare again.
+Read the script first, `format` destroys the root filesystem. The rescue image also fits into `recovery`.
+
 No proprietary firmware is stored here; it has to come from your own phone. Put
 `Himax_firmware.bin` (from `/vendor/firmware`) into `firmware/` for touch; Wi-Fi firmware
 is read from the installed system.

@@ -32,8 +32,38 @@ echo "$1" > mode
 make -s -C /mnt/linux O=$O ARCH=arm64 LLVM=1 headers
 clang --target=aarch64-linux-gnu -Os -Wall -static -nostdlib -fuse-ld=lld -ffreestanding -fno-stack-protector \
 	-I$O/usr/include -include /mnt/linux/tools/include/nolibc/nolibc.h $W/dmlinear.c -o bin/dmlinear
-cp $W/setup-overlay.sh $W/setup-root.sh $W/setup-files.sh $W/protect.sh $W/bt-public-addr $W/autosleep .
+clang --target=aarch64-linux-gnu -Os -Wall -static -nostdlib -fuse-ld=lld -ffreestanding -fno-stack-protector \
+	-I$O/usr/include -include /mnt/linux/tools/include/nolibc/nolibc.h $W/btrfs-preload.c -o bin/btrfs-preload
+cp $W/setup-overlay.sh $W/setup-root.sh $W/map-root.sh $W/setup-files.sh $W/protect.sh $W/bt-public-addr $W/autosleep .
 date +%s > build-id
+if [ "$1" = rescue ]; then
+	# Tools to back up, format and restore the root filesystem while it is not in use
+	rm -rf /tmp/rescue && mkdir -p /tmp/rescue/etc/apk && cp /etc/apk/repositories /tmp/rescue/etc/apk/
+	apk add -q --root /tmp/rescue --arch aarch64 --initdb --no-scripts --allow-untrusted \
+		btrfs-progs e2fsprogs e2fsprogs-extra tar zstd attr unudhcpd
+	mkdir -p usr/bin usr/lib rescue
+	for t in btrfs mkfs.btrfs mke2fs e2fsck tar zstd getfattr setfattr unudhcpd; do
+		f=$(find /tmp/rescue -name $t \( -type f -o -type l \) | head -n 1)
+		cp -L $f rescue/$t
+	done
+	(cd /tmp/rescue && find lib usr/lib -maxdepth 1 -name '*.so*') | while read -r l; do
+		cp -L /tmp/rescue/$l usr/lib/
+	done
+	# Only the libraries the tools ask for, directly or not
+	need=$(for f in rescue/* usr/lib/*; do llvm-readelf -d $f 2>/dev/null; done |
+		sed -n 's/.*(NEEDED).*\[\(.*\)\].*/\1/p' | sort -u)
+	for l in usr/lib/*; do
+		case " $(echo $need) ld-musl-aarch64.so.1 " in *" ${l##*/} "*) ;; *) rm $l ;; esac
+	done
+	mkdir -p lib && ln -s ../usr/lib/ld-musl-aarch64.so.1 lib/
+	# The initramfs has no room for ssh and Python: scripts/rescue.sh unpacks these into RAM
+	rm -rf /tmp/tools && mkdir -p /tmp/tools/etc/apk && cp /etc/apk/repositories /tmp/tools/etc/apk/
+	apk add -q --root /tmp/tools --arch aarch64 --initdb --no-scripts --allow-untrusted \
+		alpine-baselayout busybox musl openssh-server openssh-keygen python3 btrfs-progs \
+		e2fsprogs e2fsprogs-extra tar zstd attr
+	cp $W/manifest.py /tmp/tools/root/
+	tar -C /tmp/tools --exclude=./var/cache -cf - . | gzip -1 > $W/rescue-tools.tar.gz
+fi
 # Firmware needed before the root is mounted (touch), from the user's own phone
 mkdir -p lib/firmware
 cp -r $W/firmware/* lib/firmware/ 2>/dev/null || echo "no firmware/ files, touch will not work"
@@ -64,7 +94,7 @@ cp $O/arch/arm64/boot/dts/$DTB angelican.dtb
 fdtput -t u angelican.dtb /chosen linux,initrd-start $IRD
 fdtput -t u angelican.dtb /chosen linux,initrd-end $IE
 fdt_devinfo
-case $1 in installed | writetest)
+case $1 in installed | writetest | rescue)
 	fdtput -t s angelican.dtb /chosen bootargs "$(fdtget -t s angelican.dtb /chosen bootargs |
 		sed 's/mmcblk.force_read_only=1/mmcblk.force_read_only=0/')"
 	fdtget -t s angelican.dtb /chosen bootargs | grep -q force_read_only=0 ;;

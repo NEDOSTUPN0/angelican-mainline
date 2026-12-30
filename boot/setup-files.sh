@@ -69,3 +69,12 @@ cat > $S/etc/periodic/weekly/angelican-fstrim <<'EOF'
 case $(uname -r) in *-angelican) fstrim -v / 2>&1 | logger -t fstrim ;; esac
 EOF
 chmod 755 $S/etc/periodic/weekly/angelican-fstrim
+
+# Read everything once a week and compare the checksums. Damaged files are named in the kernel log.
+cat > $S/etc/periodic/weekly/angelican-scrub <<'EOF'
+#!/bin/sh
+grep -q ' / btrfs ' /proc/mounts || exit 0
+btrfs scrub start -B / 2>&1 | logger -t scrub
+btrfs device stats -c / > /dev/null || logger -p daemon.err -t scrub "btrfs has found errors, see btrfs device stats /"
+EOF
+chmod 755 $S/etc/periodic/weekly/angelican-scrub

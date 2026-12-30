@@ -2,10 +2,11 @@
 # Mainline initramfs. Mode "bringup": shell only. Mode "pmos": the installed
 # postmarketOS as a read-only lower layer under a tmpfs overlay, so nothing the
 # test system does reaches the eMMC. Mode "installed": the same system, writable.
+# Mode "rescue": shell only, with the root filesystem's partitions mapped but not mounted.
 B=/bin/busybox
 $B mkdir -p /proc /sys /dev /run /tmp /etc /sbin /usr/bin /usr/sbin
 $B --install -s
-export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/ TERM=linux
+export PATH=/rescue:/bin:/sbin:/usr/bin:/usr/sbin HOME=/ TERM=linux
 mount -t proc proc /proc
 mount -t sysfs sys /sys
 mountpoint -q /dev || mount -t devtmpfs dev /dev
@@ -44,6 +45,13 @@ ifconfig usb0 172.16.42.1 netmask 255.255.255.0 up && log "usb0 up"
 case $(cat /mode) in
 pmos | writetest) SETUP=/setup-overlay.sh ;;
 installed) SETUP=/setup-root.sh ;;
+rescue)
+	SETUP=
+	touch /tmp/stay
+	# The installed system hands out the host's address, here nothing else does
+	unudhcpd -i usb0 -s 172.16.42.1 -c 172.16.42.2 > /dev/null 2>&1 &
+	sh -c '. /map-root.sh' > /dev/kmsg 2>&1 || log "mapping the root partitions failed"
+	;;
 *) SETUP= ;;
 esac
 if [ -n "$SETUP" ]; then

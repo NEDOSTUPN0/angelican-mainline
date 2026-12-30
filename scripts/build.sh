@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Build out/recovery-mainline.img, a boot image for the *recovery* partition.
-#   scripts/build.sh [pmos|bringup|installed]
+#   scripts/build.sh [pmos|bringup|installed|rescue]
 # pmos: boot the installed system read-only under a RAM overlay; bringup: shell only.
 # installed: the same system writable, for scripts/install.sh. writetest: pmos with eMMC writes
-# allowed to the cache partition only.
+# allowed to the cache partition only. rescue: shell and file system tools in RAM, no root mounted.
 # Builds inside the pmbootstrap native chroot (clang/lld) from the tree in linux/.
 # Needs out/recovery-stock.img (dump of the phone's recovery partition): its
 # header, DTB and DTBO are reused because LK parses them before jumping.
@@ -21,7 +21,7 @@ mountpoint -q "$NATIVE/mnt/mainline" || sudo mount --bind "$OUT" "$NATIVE/mnt/ma
 mkdir -p "$ROOT/firmware" "$OUT/firmware"
 cp -r "$ROOT"/firmware/* "$OUT/firmware/" 2>/dev/null || true
 trap 'sudo umount "$NATIVE/mnt/linux" "$NATIVE/mnt/mainline"' EXIT
-cp "$ROOT"/boot/{head.S,shim.c,shim.lds,init,setup-overlay.sh,setup-root.sh,setup-files.sh,protect.sh,bt-public-addr,autosleep,dmlinear.c,chroot-build.sh} "$OUT/"
+cp "$ROOT"/boot/{head.S,shim.c,shim.lds,init,setup-overlay.sh,setup-root.sh,map-root.sh,setup-files.sh,protect.sh,bt-public-addr,autosleep,dmlinear.c,btrfs-preload.c,manifest.py,chroot-build.sh} "$OUT/"
 pmbootstrap chroot -- sh /mnt/mainline/chroot-build.sh "$MODE" > "$OUT/build.log" 2>&1 || {
 	grep -nE 'error:|No rule|undefined (symbol|reference)|FAILED|No such file|Error:' "$OUT/build.log" | cut -c1-300 | head -30
 	echo "BUILD FAILED, end of out/build.log:"; tail -n 8 "$OUT/build.log" | cut -c1-200
