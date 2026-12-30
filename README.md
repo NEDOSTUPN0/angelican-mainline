@@ -23,13 +23,15 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | PMIC MT6357 | partial | regulators; keys probe but are untested |
 | eMMC | partial | HS200, 171 MB/s, forced read-only for now |
 | Thermal sensors | works | calibrated from LK's eFuse copy |
-| SD card | not yet | |
+| SD card | untested | slot probes like on the vendor kernel, no card at hand; forced read-only too |
+| Flashlight | works | fixed-current torch as `white:torch` |
+| Suspend | partial | drivers suspend and resume; deep sleep needs the SPM firmware, which LK loads only on a normal boot, not in recovery mode; s2idle is woken by the USB cable |
 | postmarketOS userspace | works | installed system read-only under a RAM overlay |
 | Wi-Fi | works | 2.4 GHz WPA2, about 4 MB/s down, 3 MB/s up; MAC address and calibration read from the phone's `nvdata` |
 | Bluetooth | works | scans; address read from `nvdata`; pairing and audio untested |
 | GPS | untested | driver built |
 | Touch | works | HX83102D over SPI, 10 slots; firmware file from the phone needed |
-| GPU (PowerVR GE8320) | works | open `drm/imagination` at 450 MHz + a Mesa with GE8320 support: Vulkan 1.3, OpenGL ES 3.1 through Zink, Wayland on screen; glmark2 131 at 720x1600 |
+| GPU (PowerVR GE8320) | works | open `drm/imagination` at 680 MHz (vendor clock and voltage) + a Mesa with GE8320 support: Vulkan 1.3, OpenGL ES 3.1 through Zink, Wayland on screen; glmark2 167 at 720x1600 |
 | Audio | partial | speaker and main microphone work; earpiece quiet, headphones untested |
 | Battery gauge | works | voltage, current, temperature and a measured OCV table; agrees with the vendor kernel |
 | Charging | works | BQ25601 clone at 0x6b, supervised by the driver: 500 mA in, 480 mA charge, stops at 4.208 V (about 90 %); no fast charging, replugging untested |
