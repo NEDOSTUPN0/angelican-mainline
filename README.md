@@ -2,7 +2,12 @@
 
 Boot tooling, notes and (later) postmarketOS packages for running a mainline
 based kernel on the Redmi 9C NFC (MediaTek MT6765G / Helio G35, 3 GB RAM).
-Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765-angelican).
+
+| Repository | What it is |
+|---|---|
+| angelican-mainline | this repository: status, boot image tooling, installation |
+| [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765-angelican) | the kernel |
+| [mesa-angelican](https://github.com/NEDOSTUPN0/mesa-angelican) | Mesa for its GPU (PowerVR GE8320): Vulkan, OpenGL ES |
 
 > [!WARNING]
 > **This project is heavily vibe-coded.** Most of the code and documentation is
@@ -32,7 +37,7 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | Bluetooth | works | scans; address read from `nvdata`; pairing and audio untested |
 | GPS | untested | driver built |
 | Touch | works | HX83102D over SPI, 10 slots; firmware file from the phone needed |
-| GPU (PowerVR GE8320) | works | open `drm/imagination` at 680 MHz (vendor clock and voltage) + a Mesa with GE8320 support: Vulkan 1.3, OpenGL ES 3.1 through Zink, Wayland on screen; glmark2 167 at 720x1600 |
+| GPU (PowerVR GE8320) | works | open `drm/imagination` at 680 MHz (vendor clock and voltage) + [mesa-angelican](https://github.com/NEDOSTUPN0/mesa-angelican): Vulkan 1.3, OpenGL ES 3.1 through Zink, Wayland on screen; glmark2 167 at 720x1600 |
 | Audio | partial | speaker and main microphone work; earpiece quiet, headphones untested |
 | Battery gauge | works | voltage, current, temperature and a measured OCV table; agrees with the vendor kernel |
 | Charging | works | BQ25601 clone at 0x6b, supervised by the driver: 500 mA in, 480 mA charge, stops at 4.208 V (about 90 %); no fast charging, replugging untested |
@@ -81,7 +86,8 @@ is read from the installed system.
 
 GPU firmware is public: put `rogue_22.87.104.18_v1.fw` from the `powervr` branch of
 [imagination/linux-firmware](https://gitlab.freedesktop.org/imagination/linux-firmware) into
-`firmware/powervr/`. Mesa needs the GE8320 device info, which upstream does not have yet.
+`firmware/powervr/`. Upstream Mesa does not know
+the GE8320 yet, use [mesa-angelican](https://github.com/NEDOSTUPN0/mesa-angelican).
 
 ## Credits
 
