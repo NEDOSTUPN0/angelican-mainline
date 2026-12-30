@@ -10,9 +10,21 @@ i=0; while [ ! -b /dev/$USERDATA ]; do i=$((i + 1)); [ $i -lt 50 ]; sleep 0.1; d
 [ "$(cat /sys/module/mmcblk/parameters/force_read_only)" = N ]
 . /protect.sh; protect $USERDATA
 mkdir -p $S /mask
-losetup -P /dev/loop0 /dev/$USERDATA
+
+# pmOS keeps its own partition table inside userdata. Read it with a loop device, but
+# do not run from one: that costs half of the small reads and caches everything twice.
+losetup -r -P /dev/loop0 /dev/$USERDATA
 i=0; while [ ! -b /dev/loop0p2 ]; do i=$((i + 1)); [ $i -lt 50 ]; sleep 0.1; done
-mount -t ext4 -o noatime /dev/loop0p2 $S
+for n in 1 2; do
+	eval "start$n=$(cat /sys/block/loop0/loop0p$n/start) size$n=$(cat /sys/block/loop0/loop0p$n/size)"
+done
+losetup -d /dev/loop0
+mkdir -p /dev/mapper; [ -c /dev/mapper/control ] || mknod /dev/mapper/control c 10 236
+boot=$(dmlinear pmos-boot /dev/$USERDATA $start1 $size1)
+root=$(dmlinear pmos-root /dev/$USERDATA $start2 $size2)
+i=0; while [ ! -b /dev/dm-$root ]; do i=$((i + 1)); [ $i -lt 50 ]; sleep 0.1; done
+ln -sf /dev/dm-$boot /dev/mapper/pmos-boot; ln -sf /dev/dm-$root /dev/mapper/pmos-root
+mount -t ext4 -o noatime /dev/dm-$root $S
 
 # Refresh our files only when this image differs from the one that wrote them
 STAMP=$S/usr/lib/angelican-mainline.stamp

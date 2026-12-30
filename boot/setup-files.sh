@@ -60,3 +60,12 @@ start() {
 EOF
 chmod 755 $S/etc/init.d/angelican-autosleep
 ln -sf /etc/init.d/angelican-autosleep $S/etc/runlevels/default/
+
+# Tell the eMMC about free blocks once a week, it slows down without. The 4.19
+# kernel cannot do it, it runs the system from a loop device.
+mkdir -p $S/etc/periodic/weekly
+cat > $S/etc/periodic/weekly/angelican-fstrim <<'EOF'
+#!/bin/sh
+case $(uname -r) in *-angelican) fstrim -v / 2>&1 | logger -t fstrim ;; esac
+EOF
+chmod 755 $S/etc/periodic/weekly/angelican-fstrim

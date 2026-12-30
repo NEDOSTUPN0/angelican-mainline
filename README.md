@@ -26,7 +26,7 @@ based kernel on the Redmi 9C NFC (MediaTek MT6765G / Helio G35, 3 GB RAM).
 | Display | works | mediatek-drm, HX83102D panel (BOE/Xinli), 61 Hz, blank/unblank, DCS backlight |
 | USB gadget | works | serial console (ACM), Ethernet (ECM) enumerates |
 | PMIC MT6357 | works | regulators, RTC, power and volume keys, 8 s reset |
-| eMMC | works | HS200; writable when installed (all partitions but userdata stay read-only), forced read-only in the test mode |
+| eMMC | works | HS400, about 260 MB/s; writable when installed (all partitions but userdata stay read-only), forced read-only in the test mode. The installed system runs through device-mapper instead of a loop device, with a weekly TRIM |
 | Thermal sensors | works | calibrated from LK's eFuse copy |
 | SD card | untested | slot probes like on the vendor kernel, no card at hand; forced read-only too |
 | Flashlight | works | fixed-current torch as `white:torch` |

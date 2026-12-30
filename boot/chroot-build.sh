@@ -29,6 +29,9 @@ rm -rf /tmp/ird && mkdir -p /tmp/ird/bin /tmp/ird/dev && cd /tmp/ird
 install -m755 $W/busybox bin/busybox
 install -m755 $W/init init
 echo "$1" > mode
+make -s -C /mnt/linux O=$O ARCH=arm64 LLVM=1 headers
+clang --target=aarch64-linux-gnu -Os -Wall -static -nostdlib -fuse-ld=lld -ffreestanding -fno-stack-protector \
+	-I$O/usr/include -include /mnt/linux/tools/include/nolibc/nolibc.h $W/dmlinear.c -o bin/dmlinear
 cp $W/setup-overlay.sh $W/setup-root.sh $W/setup-files.sh $W/protect.sh $W/bt-public-addr $W/autosleep .
 date +%s > build-id
 # Firmware needed before the root is mounted (touch), from the user's own phone
