@@ -8,9 +8,11 @@ DTB=mediatek/mt6765-xiaomi-angelican.dtb
 mkdir -p $O
 cd /mnt/linux
 M="make O=$O ARCH=arm64 LLVM=1 -j$(nproc)"
-if ! cmp -s arch/arm64/configs/angelican_defconfig $O/.angelican_defconfig; then
+# A new kernel version brings new options, so it needs a fresh .config as well
+{ make -s kernelversion; cat arch/arm64/configs/angelican_defconfig; } > /tmp/defconfig-stamp
+if ! cmp -s /tmp/defconfig-stamp $O/.angelican_defconfig; then
 	$M angelican_defconfig
-	cp arch/arm64/configs/angelican_defconfig $O/.angelican_defconfig
+	cp /tmp/defconfig-stamp $O/.angelican_defconfig
 fi
 $M -k Image $DTB modules
 grep -c "" $O/modules.order
