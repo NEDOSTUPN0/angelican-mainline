@@ -27,7 +27,8 @@ rm -rf /tmp/ird && mkdir -p /tmp/ird/bin /tmp/ird/dev && cd /tmp/ird
 install -m755 $W/busybox bin/busybox
 install -m755 $W/init init
 echo "$1" > mode
-cp $W/setup-overlay.sh $W/bt-public-addr .
+cp $W/setup-overlay.sh $W/setup-root.sh $W/setup-files.sh $W/protect.sh $W/bt-public-addr .
+date +%s > build-id
 # Firmware needed before the root is mounted (touch), from the user's own phone
 mkdir -p lib/firmware
 cp -r $W/firmware/* lib/firmware/ 2>/dev/null || echo "no firmware/ files, touch will not work"
@@ -58,6 +59,11 @@ cp $O/arch/arm64/boot/dts/$DTB angelican.dtb
 fdtput -t u angelican.dtb /chosen linux,initrd-start $IRD
 fdtput -t u angelican.dtb /chosen linux,initrd-end $IE
 fdt_devinfo
+case $1 in installed | writetest)
+	fdtput -t s angelican.dtb /chosen bootargs "$(fdtget -t s angelican.dtb /chosen bootargs |
+		sed 's/mmcblk.force_read_only=1/mmcblk.force_read_only=0/')"
+	fdtget -t s angelican.dtb /chosen bootargs | grep -q force_read_only=0 ;;
+esac
 [ $(stat -c %s angelican.dtb) -lt $((IRD - FDT)) ]
 SIZE=$((KERNEL - BASE + $(stat -c %s Image)))
 CC="clang --target=aarch64-linux-gnu -Os -ffreestanding -fno-stack-protector -fno-pic -mstrict-align -mgeneral-regs-only -Wall -Werror"

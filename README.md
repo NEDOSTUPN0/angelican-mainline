@@ -21,12 +21,13 @@ Kernel tree: [linux-mt6765-angelican](https://github.com/NEDOSTUPN0/linux-mt6765
 | Display | works | mediatek-drm, HX83102D panel (BOE/Xinli), 61 Hz, blank/unblank, DCS backlight |
 | USB gadget | works | serial console (ACM), Ethernet (ECM) enumerates |
 | PMIC MT6357 | partial | regulators; keys probe but are untested |
-| eMMC | partial | HS200, 171 MB/s, forced read-only for now |
+| eMMC | works | HS200; writable when installed (all partitions but userdata stay read-only), forced read-only in the test mode |
 | Thermal sensors | works | calibrated from LK's eFuse copy |
 | SD card | untested | slot probes like on the vendor kernel, no card at hand; forced read-only too |
 | Flashlight | works | fixed-current torch as `white:torch` |
-| Suspend | partial | drivers suspend and resume; deep sleep needs the SPM firmware, which LK loads only on a normal boot, not in recovery mode; s2idle is woken by the USB cable |
-| postmarketOS userspace | works | installed system read-only under a RAM overlay |
+| Suspend | works | deep sleep, RTC wake-up, about 19 mA; only when installed in `boot`, since LK loads the SPM firmware on a normal boot only. Wi-Fi traffic often cancels it; wake by key untested |
+| postmarketOS userspace | works | installed for good, or read-only under a RAM overlay for testing |
+| Reboot to fastboot / recovery | works | `scripts/phone-reboot.sh` |
 | Wi-Fi | works | 2.4 GHz WPA2, about 4 MB/s down, 3 MB/s up; MAC address and calibration read from the phone's `nvdata` |
 | Bluetooth | works | scans; address read from `nvdata`; pairing and audio untested |
 | GPS | untested | driver built |
@@ -66,6 +67,13 @@ sudo python3 -I scripts/acm.py 'dmesg | tail'
 ```
 
 Restore: `fastboot flash recovery out/recovery-stock.img`.
+
+### Installing
+
+`scripts/build.sh installed`, put the phone into fastboot, then `scripts/install.sh <your 4.19 boot image>`:
+mainline goes to `boot`, the old kernel to `recovery` as a fallback. Back up the root filesystem first.
+The installed system is only added to (modules, firmware, one OpenRC service) and still boots with 4.19;
+services made for the vendor kernel are masked at boot. Later builds: `scripts/update.sh`.
 
 No proprietary firmware is stored here; it has to come from your own phone. Put
 `Himax_firmware.bin` (from `/vendor/firmware`) into `firmware/` for touch; Wi-Fi firmware

@@ -1,7 +1,7 @@
 #!/bin/busybox sh
 # Mainline initramfs. Mode "bringup": shell only. Mode "pmos": the installed
 # postmarketOS as a read-only lower layer under a tmpfs overlay, so nothing the
-# test system does reaches the eMMC.
+# test system does reaches the eMMC. Mode "installed": the same system, writable.
 B=/bin/busybox
 $B mkdir -p /proc /sys /dev /run /tmp /etc /sbin /usr/bin /usr/sbin
 $B --install -s
@@ -41,8 +41,13 @@ cd /
 ifconfig lo 127.0.0.1 up
 ifconfig usb0 172.16.42.1 netmask 255.255.255.0 up && log "usb0 up"
 
-if [ "$(cat /mode)" = pmos ]; then
-	sh /setup-overlay.sh > /dev/kmsg 2>&1 && {
+case $(cat /mode) in
+pmos | writetest) SETUP=/setup-overlay.sh ;;
+installed) SETUP=/setup-root.sh ;;
+*) SETUP= ;;
+esac
+if [ -n "$SETUP" ]; then
+	sh $SETUP > /dev/kmsg 2>&1 && {
 		log "switching root"
 		# Core power-down in idle; gated off until the SSPM side is up
 		echo 1 > /sys/module/mt6765_mcdi/parameters/enable
@@ -50,7 +55,7 @@ if [ "$(cat /mode)" = pmos ]; then
 		mount --move /dev /sysroot/dev
 		exec switch_root /sysroot /sbin/init
 	}
-	log "overlay setup failed, falling back to the shell"
+	log "root setup failed, falling back to the shell"
 fi
 
 # Safety net: always go back to the installed system unless told to stay.
