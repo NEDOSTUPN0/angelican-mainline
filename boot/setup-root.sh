@@ -3,7 +3,7 @@ set -e
 USERDATA=mmcblk0p41
 # Services made for the 4.19 vendor kernel. Hidden behind an empty script at boot,
 # the runlevels on disk stay as they are.
-OFF="wmt-pyloader charge-limit powerlog touchboost splash-watchdog splash-quit
+OFF="wmt-pyloader powerlog touchboost splash-watchdog splash-quit
 	mtk-wifi-ip6sync usb-signaller"
 S=/sysroot
 i=0; while [ ! -b /dev/$USERDATA ]; do i=$((i + 1)); [ $i -lt 50 ]; sleep 0.1; done
@@ -30,6 +30,30 @@ start() { return 0; }
 stop() { return 0; }
 EOF
 chmod 755 /mask/noop
+# The same service on mainline: the charger driver keeps the thresholds itself.
+# CHARGE_LIMIT_LOW and CHARGE_LIMIT_HIGH still come from /etc/conf.d/charge-limit.
+cat > /mask/charge-limit <<'EOF'
+#!/sbin/openrc-run
+description="Keep the battery between two charge levels"
+P=/sys/class/power_supply/bq256xx-charger
+set_limits() {
+	# In this order: the driver lowers the start with the end
+	echo "$2" > $P/charge_control_end_threshold &&
+		echo "$1" > $P/charge_control_start_threshold
+}
+start() {
+	ebegin "Charging between ${CHARGE_LIMIT_LOW:-70}% and ${CHARGE_LIMIT_HIGH:-80}%"
+	set_limits "${CHARGE_LIMIT_LOW:-70}" "${CHARGE_LIMIT_HIGH:-80}"
+	eend $?
+}
+stop() {
+	ebegin "Charging to the full"
+	set_limits 0 100
+	eend $?
+}
+EOF
+chmod 755 /mask/charge-limit
+[ ! -f $S/etc/init.d/charge-limit ] || mount --bind /mask/charge-limit $S/etc/init.d/charge-limit
 for s in $OFF; do
 	[ ! -f $S/etc/init.d/$s ] || mount --bind /mask/noop $S/etc/init.d/$s
 done

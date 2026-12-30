@@ -29,7 +29,7 @@ rm -rf /tmp/ird && mkdir -p /tmp/ird/bin /tmp/ird/dev && cd /tmp/ird
 install -m755 $W/busybox bin/busybox
 install -m755 $W/init init
 echo "$1" > mode
-cp $W/setup-overlay.sh $W/setup-root.sh $W/setup-files.sh $W/protect.sh $W/bt-public-addr .
+cp $W/setup-overlay.sh $W/setup-root.sh $W/setup-files.sh $W/protect.sh $W/bt-public-addr $W/autosleep .
 date +%s > build-id
 # Firmware needed before the root is mounted (touch), from the user's own phone
 mkdir -p lib/firmware

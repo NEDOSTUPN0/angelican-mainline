@@ -42,3 +42,21 @@ start() {
 EOF
 chmod 755 $S/etc/init.d/mtk-connectivity
 ln -sf /etc/init.d/mtk-connectivity $S/etc/runlevels/default/
+
+install -m755 /autosleep $S/usr/sbin/angelican-autosleep
+cat > $S/etc/init.d/angelican-autosleep <<'EOF'
+#!/sbin/openrc-run
+description="Deep sleep on battery with the panel off"
+command=/usr/sbin/angelican-autosleep
+command_background=yes
+pidfile=/run/angelican-autosleep.pid
+depend() { after networkmanager; }
+start() {
+	# The 4.19 kernel has other sysfs names and was never meant to suspend
+	[ -e /sys/class/power_supply/bq256xx-charger/online ] || return 0
+	export AUTOSLEEP_DELAY AUTOSLEEP_RETRY
+	default_start
+}
+EOF
+chmod 755 $S/etc/init.d/angelican-autosleep
+ln -sf /etc/init.d/angelican-autosleep $S/etc/runlevels/default/

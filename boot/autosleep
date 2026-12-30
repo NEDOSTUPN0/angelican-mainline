@@ -1,0 +1,65 @@
+#!/bin/sh
+# Deep sleep while the phone runs from the battery and nobody uses it.
+# Sleeps when, for AUTOSLEEP_DELAY seconds: no charger, panel off, no ssh
+# connection, no playback. The power key, the charger and RTC alarms wake it up.
+# Wi-Fi is down meanwhile: its traffic would abort every attempt.
+DELAY=${AUTOSLEEP_DELAY:-60}
+RETRY=${AUTOSLEEP_RETRY:-15}	# after a wake-up which nobody made use of
+STEP=5
+CHARGER=/sys/class/power_supply/bq256xx-charger/online
+
+log() { logger -t autosleep "$*"; }
+
+idle() {
+	[ -e /run/autosleep-force ] || [ "$(cat $CHARGER)" = 0 ] || return 1
+	[ ! -e /run/stay-awake ] || return 1
+	for d in /sys/class/drm/card*-DSI-1/dpms; do
+		[ "$(cat "$d")" = Off ] || return 1
+	done
+	! grep -qs RUNNING /proc/asound/card*/pcm*p/sub*/status || return 1
+	# established (01) connections to the local port 22 (0016)
+	! awk '$2 ~ /:0016$/ && $4 == "01" { f = 1 } END { exit !f }' \
+		/proc/net/tcp /proc/net/tcp6 || return 1
+}
+
+nap() {
+	wifi=
+	if [ -e /sys/class/net/wlan0 ] && [ $(($(cat /sys/class/net/wlan0/flags) & 1)) = 1 ]; then
+		wifi=1
+		ip link set wlan0 down
+		sleep 2
+	fi
+	rc=1
+	# The Wi-Fi chip stays busy for a few seconds, so try more than once
+	for try in 1 2 3 4 5; do
+		# Any wake-up event after this read makes the kernel refuse to sleep
+		read -r count < /sys/power/wakeup_count
+		idle || break
+		sync
+		t=$(date +%s)
+		if echo "$count" > /sys/power/wakeup_count 2>/dev/null &&
+		   echo mem > /sys/power/state 2>/dev/null; then
+			rc=0
+			log "slept $(($(date +%s) - t)) s, attempt $try"
+			break
+		fi
+		sleep 2
+	done
+	[ $rc = 0 ] || log "did not sleep, last: $(cat /sys/power/suspend_stats/last_failed_step)"
+	# NetworkManager reconnects by itself
+	[ -z "$wifi" ] || ip link set wlan0 up
+	return $rc
+}
+
+left=$DELAY
+while :; do
+	sleep $STEP
+	if ! idle; then
+		left=$DELAY
+		continue
+	fi
+	left=$((left - STEP))
+	[ $left -le 0 ] || continue
+	nap
+	left=$RETRY
+done

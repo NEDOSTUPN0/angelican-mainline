@@ -25,12 +25,12 @@ based kernel on the Redmi 9C NFC (MediaTek MT6765G / Helio G35, 3 GB RAM).
 | zram swap | works | |
 | Display | works | mediatek-drm, HX83102D panel (BOE/Xinli), 61 Hz, blank/unblank, DCS backlight |
 | USB gadget | works | serial console (ACM), Ethernet (ECM) enumerates |
-| PMIC MT6357 | partial | regulators; keys probe but are untested |
+| PMIC MT6357 | works | regulators, RTC, power and volume keys, 8 s reset |
 | eMMC | works | HS200; writable when installed (all partitions but userdata stay read-only), forced read-only in the test mode |
 | Thermal sensors | works | calibrated from LK's eFuse copy |
 | SD card | untested | slot probes like on the vendor kernel, no card at hand; forced read-only too |
 | Flashlight | works | fixed-current torch as `white:torch` |
-| Suspend | works | deep sleep, RTC wake-up, about 19 mA; only when installed in `boot`, since LK loads the SPM firmware on a normal boot only. Wi-Fi traffic often cancels it; wake by key untested |
+| Suspend | works | deep sleep, about 19 mA; the power key, the charger and RTC alarms wake it. Falls asleep by itself after a minute on battery with the panel off, see below. Only when installed in `boot`, since LK loads the SPM firmware on a normal boot only |
 | postmarketOS userspace | works | installed for good, or read-only under a RAM overlay for testing |
 | Reboot to fastboot / recovery | works | `scripts/phone-reboot.sh` |
 | Wi-Fi | works | 2.4 GHz WPA2, about 4 MB/s down, 3 MB/s up; MAC address and calibration read from the phone's `nvdata` |
@@ -40,7 +40,8 @@ based kernel on the Redmi 9C NFC (MediaTek MT6765G / Helio G35, 3 GB RAM).
 | GPU (PowerVR GE8320) | works | open `drm/imagination` at 680 MHz (vendor clock and voltage) + [mesa-angelican](https://github.com/NEDOSTUPN0/mesa-angelican): Vulkan 1.3, OpenGL ES 3.1 through Zink, Wayland on screen; glmark2 167 at 720x1600 |
 | Audio | partial | speaker and main microphone work; earpiece quiet, headphones untested |
 | Battery gauge | works | voltage, current, temperature and a measured OCV table; agrees with the vendor kernel |
-| Charging | works | BQ25601 clone at 0x6b, supervised by the driver: 500 mA in, 480 mA charge, stops at 4.208 V (about 90 %); no fast charging, replugging untested |
+| Charging | works | BQ25601 clone at 0x6b, supervised by the driver. BC1.2 detection: 1.5 A in from a wall charger, 500 mA from a USB host; slower below 10 and from 45 °C, off below 0 and from 50 °C; stops at 4.208 V (about 90 %). Charging a low battery at the full 1.5 A is not measured yet |
+| Charge limit | works | `charge_control_start_threshold` and `_end_threshold` of `bq256xx-charger` |
 | Desktop | works | Hyprland + Quickshell from the installed system, GPU accelerated |
 | Sensors, camera, modem | not yet | |
 
@@ -79,6 +80,10 @@ Restore: `fastboot flash recovery out/recovery-stock.img`.
 mainline goes to `boot`, the old kernel to `recovery` as a fallback. Back up the root filesystem first.
 The installed system is only added to (modules, firmware, one OpenRC service) and still boots with 4.19;
 services made for the vendor kernel are masked at boot. Later builds: `scripts/update.sh`.
+
+`angelican-autosleep` puts the phone into deep sleep when it runs from the battery, the panel is off, nobody
+is connected over ssh and nothing plays; Wi-Fi is down meanwhile. Set `AUTOSLEEP_DELAY` (seconds) in
+`/etc/conf.d/angelican-autosleep`, or `touch /run/stay-awake`, or `rc-update del angelican-autosleep` (the next build adds it again).
 
 No proprietary firmware is stored here; it has to come from your own phone. Put
 `Himax_firmware.bin` (from `/vendor/firmware`) into `firmware/` for touch; Wi-Fi firmware
